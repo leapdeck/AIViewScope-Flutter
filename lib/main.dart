@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -84,6 +85,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   double _overhead = 1.2;
 
   // Filter state
+  List<LlmModel> _models = kLlmModels;
   final Set<OptionModel> _selectedLicenses = {};
   final Set<OptionModel> _selectedSizes = {};
   final Set<OptionModel> _selectedYears = {};
@@ -101,8 +103,26 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     OptionModel('Large > 5B'),
   ];
 
+  Future<void> _loadModels() async {
+    try {
+      final res = await http
+          .get(Uri.parse('models1.json'))
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        final list = (jsonDecode(res.body) as List)
+            .map((e) => LlmModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+        if (list.isNotEmpty && mounted) {
+          setState(() => _models = list);
+        }
+      }
+    } catch (_) {
+      // Fall back to bundled kLlmModels
+    }
+  }
+
   List<OptionModel> get _licenseOptions {
-    final types = kLlmModels.map((m) => m.lic).toSet();
+    final types = _models.map((m) => m.lic).toSet();
     types.removeWhere((t) => t.contains('Apache') || t.contains('Custom'));
     types.add('Apache');
     types.add('Custom');
@@ -120,6 +140,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       CurvedAnimation(parent: _flipController, curve: Curves.easeInOut),
     );
     _loadPrefs();
+    _loadModels();
     Timer(const Duration(seconds: 1), () {
       if (mounted) setState(() => _loading = false);
     });
@@ -167,7 +188,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   List<LlmModel> get _filtered {
-    var filtered = kLlmModels;
+    var filtered = _models;
     if (_selectedLicenses.isNotEmpty || _selectedSizes.isNotEmpty) {
       filtered = filtered.where((item) {
         final typeMatch = _selectedLicenses.isEmpty ||
@@ -630,7 +651,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               children: [
                 _roundIconButton(icon: Icons.flip, size: 20, onTap: _toggleFlip),
                 const Spacer(),
-                _countRing(filtered.length, kLlmModels.length),
+                _countRing(filtered.length, _models.length),
               ],
             ),
           ],

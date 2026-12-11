@@ -12,6 +12,17 @@ class LlmModel {
   const LlmModel({required this.id, required this.name, required this.size,
       required this.org, required this.update, required this.lic,
       required this.content, required this.link});
+
+  factory LlmModel.fromJson(Map<String, dynamic> j) => LlmModel(
+        id: j['id'] as String? ?? '',
+        name: j['LLM name'] as String? ?? '',
+        size: j['Model Size'] as String? ?? '',
+        org: j['Org'] as String? ?? '',
+        update: j['Latest Update'] as String? ?? '',
+        lic: j['OpenSource Type'] as String? ?? '',
+        content: j['content'] as String? ?? '',
+        link: j['link'] as String? ?? '',
+      );
 }
 
 const List<LlmModel> kLlmModels = [
